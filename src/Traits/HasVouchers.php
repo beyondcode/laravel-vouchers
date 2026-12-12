@@ -23,9 +23,9 @@ trait HasVouchers
      * @param null $expires_at
      * @return Voucher[]
      */
-    public function createVouchers(int $amount, array $data = [], $expires_at = null)
+    public function createVouchers(int $amount, array $data = [], $expires_at = null, ?int $maxRedeems = null)
     {
-        return Vouchers::create($this, $amount, $data, $expires_at);
+        return Vouchers::create($this, $amount, $data, $expires_at, $maxRedeems);
     }
 
     /**
@@ -33,8 +33,8 @@ trait HasVouchers
      * @param null $expires_at
      * @return Voucher
      */
-    public function createVoucher(array $data = [], $expires_at = null)
+    public function createVoucher(array $data = [], $expires_at = null, ?int $maxRedeems = null)
     {
-        return $this->createVouchers(1, $data, $expires_at)[0];
+        return $this->createVouchers(1, $data, $expires_at, $maxRedeems)[0];
     }
 }

@@ -20,6 +20,7 @@ class CreateVouchersTable extends Migration
             $table->morphs('model');
             $table->text('data')->nullable();
             $table->timestamp('expires_at')->nullable();
+            $table->unsignedInteger('max_redeems')->nullable();
             $table->timestamps();
         });
 

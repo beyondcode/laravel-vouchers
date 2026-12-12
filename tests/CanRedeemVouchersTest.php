@@ -10,6 +10,7 @@ use BeyondCode\Vouchers\Events\VoucherRedeemed;
 use BeyondCode\Vouchers\Exceptions\VoucherExpired;
 use BeyondCode\Vouchers\Exceptions\VoucherIsInvalid;
 use BeyondCode\Vouchers\Exceptions\VoucherAlreadyRedeemed;
+use BeyondCode\Vouchers\Exceptions\VoucherRedemptionLimitReached;
 
 class CanRedeemVouchersTest extends TestCase
 {
@@ -124,5 +125,58 @@ class CanRedeemVouchersTest extends TestCase
         $voucher = $item->createVoucher();
 
         $this->assertTrue(Vouchers::isValidVoucher($voucher));
+    }
+
+    /** @test */
+    public function vouchers_can_have_a_redemption_limit()
+    {
+        $item = Item::create(['name' => 'Foo']);
+        $voucher = $item->createVoucher([], null, 2);
+
+        $first = User::find(1);
+        $second = User::forceCreate([
+            'name' => 'Second',
+            'email' => 'second@email.com',
+            'password' => 'test',
+        ]);
+        $third = User::forceCreate([
+            'name' => 'Third',
+            'email' => 'third@email.com',
+            'password' => 'test',
+        ]);
+
+        $this->assertSame(2, $voucher->remainingRedemptions());
+        $this->assertTrue(Vouchers::isValidCode($voucher->code));
+
+        $first->redeemCode($voucher->code);
+        $this->assertSame(1, $voucher->remainingRedemptions());
+
+        $second->redeemCode($voucher->code);
+        $this->assertSame(0, $voucher->remainingRedemptions());
+        $this->assertTrue($voucher->hasReachedRedemptionLimit());
+        $this->assertFalse(Vouchers::isValidCode($voucher->code));
+
+        $this->expectException(VoucherRedemptionLimitReached::class);
+        $third->redeemCode($voucher->code);
+    }
+
+    /** @test */
+    public function vouchers_without_a_limit_can_be_redeemed_by_many_users()
+    {
+        $item = Item::create(['name' => 'Foo']);
+        $voucher = $item->createVoucher();
+
+        $this->assertNull($voucher->remainingRedemptions());
+        $this->assertFalse($voucher->hasReachedRedemptionLimit());
+
+        User::find(1)->redeemCode($voucher->code);
+        User::forceCreate([
+            'name' => 'Second',
+            'email' => 'second@email.com',
+            'password' => 'test',
+        ])->redeemCode($voucher->code);
+
+        $this->assertSame(2, $voucher->redemptionsCount());
+        $this->assertTrue(Vouchers::isValidCode($voucher->code));
     }
 }
