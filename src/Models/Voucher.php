@@ -17,7 +17,8 @@ class Voucher extends Model
         'model_type',
         'code',
         'data',
-        'expires_at'
+        'expires_at',
+        'max_redeems'
     ];
 
     /**
@@ -28,6 +29,7 @@ class Voucher extends Model
     protected $casts = [
         'data' => 'collection',
         'expires_at' => 'date',
+        'max_redeems' => 'integer',
     ];
 
     public function __construct(array $attributes = [])
@@ -73,5 +75,36 @@ class Voucher extends Model
     public function isNotExpired()
     {
         return ! $this->isExpired();
+    }
+
+    /**
+     * How many times this voucher has been redeemed.
+     */
+    public function redemptionsCount(): int
+    {
+        return $this->users()->count();
+    }
+
+    /**
+     * Whether this voucher has a redemption limit and it has been reached.
+     * A null limit means the voucher can be redeemed by any number of
+     * users (each user once), as before.
+     */
+    public function hasReachedRedemptionLimit(): bool
+    {
+        return $this->max_redeems !== null
+            && $this->redemptionsCount() >= $this->max_redeems;
+    }
+
+    /**
+     * How many redemptions are left, or null when there is no limit.
+     */
+    public function remainingRedemptions(): ?int
+    {
+        if ($this->max_redeems === null) {
+            return null;
+        }
+
+        return max(0, $this->max_redeems - $this->redemptionsCount());
     }
 }

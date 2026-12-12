@@ -197,6 +197,30 @@ $videoCourse = VideoCourse::find(1);
 $videoCourse->createVouchers(2, [], today()->addDays(7));
 ```
 
+### Vouchers with a redemption limit
+
+By default a voucher can be redeemed by any number of users (each user once). You can limit how many times a voucher can be redeemed in total, for example one code for a whole class of 30 students:
+
+```php
+$videoCourse = VideoCourse::find(1);
+
+// One voucher that can be redeemed 30 times in total.
+$voucher = $videoCourse->createVoucher([], null, 30);
+
+// Or via the facade:
+$vouchers = Vouchers::create($videoCourse, 1, [], null, 30);
+```
+
+Once the limit is reached, redeeming throws `BeyondCode\Vouchers\Exceptions\VoucherRedemptionLimitReached` and `Vouchers::isValidCode()` returns `false`. `$voucher->redemptionsCount()` and `$voucher->remainingRedemptions()` report how many redemptions were used and are left.
+
+Existing installations need to add the column:
+
+```php
+Schema::table('vouchers', function (Blueprint $table) {
+    $table->unsignedInteger('max_redeems')->nullable();
+});
+```
+
 ## Redeeming Vouchers
 
 The easiest way to let your users redeem voucher codes is by using the `redeemCode` method on your User model:

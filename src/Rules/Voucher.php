@@ -7,12 +7,14 @@ use Illuminate\Contracts\Validation\Rule;
 use BeyondCode\Vouchers\Exceptions\VoucherExpired;
 use BeyondCode\Vouchers\Exceptions\VoucherIsInvalid;
 use BeyondCode\Vouchers\Exceptions\VoucherAlreadyRedeemed;
+use BeyondCode\Vouchers\Exceptions\VoucherRedemptionLimitReached;
 
 class Voucher implements Rule
 {
     protected $isInvalid = false;
     protected $isExpired = false;
     protected $wasRedeemed = false;
+    protected $limitReached = false;
 
     /**
      * Determine if the validation rule passes.
@@ -39,6 +41,9 @@ class Voucher implements Rule
         } catch (VoucherAlreadyRedeemed $exception) {
             $this->wasRedeemed = true;
             return false;
+        } catch (VoucherRedemptionLimitReached $exception) {
+            $this->limitReached = true;
+            return false;
         }
 
         return true;
@@ -53,6 +58,9 @@ class Voucher implements Rule
     {
         if ($this->wasRedeemed) {
             return trans('vouchers::validation.code_redeemed');
+        }
+        if ($this->limitReached) {
+            return trans('vouchers::validation.code_limit_reached');
         }
         if ($this->isExpired) {
             return trans('vouchers::validation.code_expired');

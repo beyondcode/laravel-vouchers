@@ -4,6 +4,7 @@ namespace BeyondCode\Vouchers;
 
 use BeyondCode\Vouchers\Exceptions\VoucherExpired;
 use BeyondCode\Vouchers\Exceptions\VoucherIsInvalid;
+use BeyondCode\Vouchers\Exceptions\VoucherRedemptionLimitReached;
 use BeyondCode\Vouchers\Models\Voucher;
 use Illuminate\Database\Eloquent\Model;
 
@@ -45,7 +46,7 @@ class Vouchers
      * @param null $expires_at
      * @return array
      */
-    public function create(Model $model, int $amount = 1, array $data = [], $expires_at = null)
+    public function create(Model $model, int $amount = 1, array $data = [], $expires_at = null, ?int $maxRedeems = null)
     {
         $vouchers = [];
 
@@ -56,6 +57,7 @@ class Vouchers
                 'code' => $voucherCode,
                 'data' => $data,
                 'expires_at' => $expires_at,
+                'max_redeems' => $maxRedeems,
             ]);
         }
 
@@ -78,6 +80,9 @@ class Vouchers
         if ($voucher->isExpired()) {
             throw VoucherExpired::create($voucher);
         }
+        if ($voucher->hasReachedRedemptionLimit()) {
+            throw VoucherRedemptionLimitReached::create($voucher);
+        }
 
         return $voucher;
     }
@@ -93,6 +98,8 @@ class Vouchers
         } catch (VoucherIsInvalid $exception) {
             return false;
         } catch (VoucherExpired $exception) {
+            return false;
+        } catch (VoucherRedemptionLimitReached $exception) {
             return false;
         }
 
